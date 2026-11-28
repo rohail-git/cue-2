@@ -2372,7 +2372,7 @@ async function searchTvMaze(query: string): Promise<LiveSearchResult[]> {
       externalId: s.id,
       title: s.name,
       year: premieredYear(s.premiered),
-      mediaType: 'tv',
+      mediaType: isAnime ? 'anime' : 'tv',
       genres,
       rating: s.rating?.average || 7.8,
       posterUrl: poster,

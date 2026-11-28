@@ -182,7 +182,7 @@ function normalizeLoadedCueState(raw: CueStoreState): CueStoreState {
   if (raw.shows) {
     const animeIds: string[] = [];
     for (const [id, show] of Object.entries(raw.shows)) {
-      if (show && ((show as any).mediaType === 'anime' || (Array.isArray(show.genres) && show.genres.some((g: string) => g.toLowerCase() === 'anime')))) {
+      if (show && ((show as any).mediaType === 'anime' || (Array.isArray(show.genres) && show.genres.some((g: string) => g.toLowerCase() === 'anime')) || (show.title && /dragon\s*ball\s*z/i.test(show.title)))) {
         animeIds.push(id);
       }
     }

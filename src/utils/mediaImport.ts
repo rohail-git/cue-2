@@ -228,6 +228,10 @@ const KNOWN_ANIME_HINTS = [
   'ramparts of ice',
   'spy x family',
   'dragon ball',
+  'dragon ball z',
+  'dragon ball gt',
+  'dragon ball kai',
+  'dragon ball super',
 ];
 
 export function classifyImdbRow(
@@ -581,6 +585,10 @@ const MANGA_PUBLISHERS = [
 
 const MANGA_SERIES_AND_CREATORS = [
   'dragon ball',
+  'dragon ball z',
+  'dragon ball gt',
+  'dragon ball kai',
+  'dragon ball super',
   'one piece',
   'naruto',
   'boruto',
