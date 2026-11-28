@@ -4391,6 +4391,15 @@ export async function hydrateLiveShow(item: LiveSearchResult, tmdbApiKey?: strin
     if (!genres.some((g) => g.toLowerCase() === 'anime')) {
       genres.unshift('Anime');
     }
+    const seasonMap = new Map<number, Episode[]>();
+    for (const ep of episodes) {
+      const s = ep.season || 1;
+      if (!seasonMap.has(s)) seasonMap.set(s, []);
+      seasonMap.get(s)!.push(ep);
+    }
+    const seasons = Array.from(seasonMap.entries())
+      .sort(([a], [b]) => a - b)
+      .map(([number, episodes]) => ({ number, episodes }));
     return {
       id: item.id,
       anilistId,
@@ -4404,12 +4413,7 @@ export async function hydrateLiveShow(item: LiveSearchResult, tmdbApiKey?: strin
       overview: item.overview,
       runtimeAvg: details?.runtimeAvg || 24,
       totalEpisodes: episodes.length,
-      seasons: [
-        {
-          number: 1,
-          episodes,
-        },
-      ],
+      seasons,
       cast: details?.cast || [],
     };
   }
@@ -4439,8 +4443,9 @@ export async function fetchAnimeEpisodeDetails(
 ): Promise<{ episodes: Episode[]; cast: CastMember[]; runtimeAvg?: number } | null> {
   const anizipByNum = new Map<
     number,
-    { title: string; airdate: string; runtime: number; stillUrl: string; overview: string }
+    { title: string; airdate: string; runtime: number; stillUrl: string; overview: string; season: number }
   >();
+  const anizipSeasonByNum = new Map<number, number>();
   const anilistStreamByNum = new Map<number, { title: string; thumbnail: string }>();
   const anilistAirByNum = new Map<number, string>();
   const anilistAirStampByNum = new Map<number, string>();
@@ -4477,13 +4482,16 @@ export async function fetchAnimeEpisodeDetails(
             .replace(/`/g, "'")
             .trim();
           const airdate = (raw.airdate || raw.airDate || '').slice(0, 10);
+          const seasonNum = raw.seasonNumber && raw.seasonNumber > 0 ? raw.seasonNumber : 1;
           anizipByNum.set(epNum, {
             title: cleanTitle,
             airdate,
             runtime: raw.runtime || raw.length || 24,
             stillUrl: raw.image || '',
             overview: cleanOverview,
+            season: seasonNum,
           });
+          anizipSeasonByNum.set(epNum, seasonNum);
         }
       } catch {
         // ignore parse failure
@@ -4566,9 +4574,10 @@ export async function fetchAnimeEpisodeDetails(
     const alStream = anilistStreamByNum.get(n);
     const alAir = anilistAirByNum.get(n);
     const alStamp = anilistAirStampByNum.get(n);
+    const seasonNum = az?.season || anizipSeasonByNum.get(n) || 1;
     return {
-      id: `${showId}-s1e${n}`,
-      season: 1,
+      id: `${showId}-s${seasonNum}e${n}`,
+      season: seasonNum,
       number: n,
       title: az?.title || alStream?.title || `Episode ${n}`,
       airdate: az?.airdate || alAir || '',
