@@ -251,10 +251,9 @@ export function classifyImdbRow(
   }
   if (t === 'tvseries' || t === 'tvminiseries' || t === 'miniseries' || t === 'tvshort' || t === 'tvanimation') {
     const hay = `${title} ${genres.join(' ')}`.toLowerCase();
-    const hasAnim = genres.length === 0 || genres.some((g) => g.toLowerCase() === 'animation');
     const looksAnime =
-      genres.some((g) => g.toLowerCase() === 'anime') ||
-      (hasAnim && KNOWN_ANIME_HINTS.some((kw) => hay.includes(kw)));
+      genres.some((g) => g.toLowerCase() === 'anime' || g.toLowerCase() === 'animation') ||
+      KNOWN_ANIME_HINTS.some((kw) => hay.includes(kw));
     return { kind: 'show', mediaType: looksAnime ? 'anime' : 'tv' };
   }
   if (
