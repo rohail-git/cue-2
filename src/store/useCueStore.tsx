@@ -689,8 +689,8 @@ interface CueContextValue {
   createCustomList: (
     name: string,
     description: string,
-    initialItem?: { kind: 'show' | 'movie' | 'read' | 'game'; id: string },
-    initialItems?: Array<{ kind: 'show' | 'movie' | 'read' | 'game'; id: string }>,
+    initialItem?: { kind: 'show' | 'anime' | 'movie' | 'read' | 'game'; id: string },
+    initialItems?: Array<{ kind: 'show' | 'anime' | 'movie' | 'read' | 'game'; id: string }>,
     options?: { isOrdered?: boolean; steps?: CustomListStep[] }
   ) => void;
   toggleItemInList: (
@@ -6670,8 +6670,8 @@ export function CueProvider({ children }: { children: React.ReactNode }) {
     (
       name: string,
       description: string,
-      initialItem?: { kind: 'show' | 'movie' | 'read' | 'game'; id: string },
-      initialItems?: Array<{ kind: 'show' | 'movie' | 'read' | 'game'; id: string }>,
+      initialItem?: { kind: 'show' | 'anime' | 'movie' | 'read' | 'game'; id: string },
+      initialItems?: Array<{ kind: 'show' | 'anime' | 'movie' | 'read' | 'game'; id: string }>,
       options?: { isOrdered?: boolean; steps?: CustomListStep[] }
     ) => {
       const items =

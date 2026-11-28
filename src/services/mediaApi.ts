@@ -62,7 +62,7 @@ export type SearchMediaFilter =
 
 export interface LiveSearchResult {
   domain: 'watch' | 'read' | 'play';
-  kind: 'show' | 'movie' | 'read' | 'game';
+  kind: 'show' | 'anime' | 'movie' | 'read' | 'game';
   id: string;
   source:
     | 'tvmaze'
@@ -864,13 +864,13 @@ async function fetchTrendingShows(
             : poster;
           out.push({
             domain: 'watch',
-            kind: 'show',
+            kind: r.genre_ids?.includes(16) && r.original_language === 'ja' ? 'anime' : 'show',
             id: `tmdb-tv-${r.id}`,
             source: 'tmdb',
             externalId: r.id,
             title: r.name,
             year: r.first_air_date ? Number(r.first_air_date.slice(0, 4)) : win.currentYear,
-            mediaType: 'tv',
+            mediaType: r.genre_ids?.includes(16) && r.original_language === 'ja' ? 'anime' : 'tv',
             genres: mapTmdbGenres(r.genre_ids, r.original_language, false),
             rating: r.vote_average ? Number(r.vote_average.toFixed(1)) : 7.9,
             posterUrl: poster,
@@ -928,16 +928,17 @@ async function fetchTrendingShows(
         const premiered = s.premiered || '';
         const isNewPremiere = Boolean(premiered && premiered >= win.cutoffIso);
         const weight = s.weight || 40;
+        const isAnime = s.genres?.includes('Anime') || (s.type === 'Animation' && s.language === 'Japanese');
         byId.set(s.id, {
           domain: 'watch',
-          kind: 'show',
+          kind: isAnime ? 'anime' : 'show',
           id: `tvmaze-${s.id}`,
           source: 'tvmaze',
           externalId: s.id,
           title: s.name,
           year: premiered ? Number(premiered.slice(0, 4)) : win.currentYear,
-          mediaType: 'tv',
-          genres: s.genres?.length ? s.genres.slice(0, 2) : ['Series'],
+          mediaType: isAnime ? 'anime' : 'tv',
+          genres: s.genres?.length ? s.genres.slice(0, 2) : (isAnime ? ['Anime'] : ['Series']),
           rating: s.rating?.average || 7.9,
           posterUrl: poster,
           backdropUrl: s.image?.original || poster,
@@ -1460,15 +1461,16 @@ async function fetchAnticipatedWatch(
           for (const r of data.results || []) {
             if (!r.poster_path || !r.name) continue;
             const poster = `https://image.tmdb.org/t/p/w500${r.poster_path}`;
+            const isAnime = r.genre_ids?.includes(16) && r.original_language === 'ja';
             out.push({
               domain: 'watch',
-              kind: 'show',
+              kind: isAnime ? 'anime' : 'show',
               id: `tmdb-tv-${r.id}`,
               source: 'tmdb',
               externalId: r.id,
               title: r.name,
               year: r.first_air_date ? Number(r.first_air_date.slice(0, 4)) : win.currentYear + 1,
-              mediaType: 'tv',
+              mediaType: isAnime ? 'anime' : 'tv',
               genres: mapTmdbGenres(r.genre_ids, r.original_language, false),
               rating: r.vote_average ? Number(r.vote_average.toFixed(1)) : 8.0,
               posterUrl: poster,
@@ -1521,16 +1523,17 @@ async function fetchAnticipatedWatch(
           if (s.premiered && s.premiered < win.cutoffIso) continue;
           const poster = s.image?.medium || s.image?.original || '';
           if (!poster) continue;
+          const isAnime = s.genres?.includes('Anime') || (s.type === 'Animation' && s.language === 'Japanese');
           byId.set(s.id, {
             domain: 'watch',
-            kind: 'show',
+            kind: isAnime ? 'anime' : 'show',
             id: `tvmaze-${s.id}`,
             source: 'tvmaze',
             externalId: s.id,
             title: s.name,
             year: s.premiered ? Number(s.premiered.slice(0, 4)) : win.currentYear + 1,
-            mediaType: 'tv',
-            genres: s.genres?.length ? s.genres.slice(0, 2) : ['Series'],
+            mediaType: isAnime ? 'anime' : 'tv',
+            genres: s.genres?.length ? s.genres.slice(0, 2) : (isAnime ? ['Anime'] : ['Series']),
             rating: s.rating?.average || 8.0,
             posterUrl: poster,
             backdropUrl: s.image?.original || poster,
@@ -1645,15 +1648,16 @@ async function fetchPopularWatch(
           for (const r of data.results || []) {
             if (!r.poster_path || !r.name) continue;
             const poster = `https://image.tmdb.org/t/p/w500${r.poster_path}`;
+            const isAnime = r.genre_ids?.includes(16) && r.original_language === 'ja';
             out.push({
               domain: 'watch',
-              kind: 'show',
+              kind: isAnime ? 'anime' : 'show',
               id: `tmdb-tv-${r.id}`,
               source: 'tmdb',
               externalId: r.id,
               title: r.name,
               year: r.first_air_date ? Number(r.first_air_date.slice(0, 4)) : 2016,
-              mediaType: 'tv',
+              mediaType: isAnime ? 'anime' : 'tv',
               genres: mapTmdbGenres(r.genre_ids, r.original_language, false),
               rating: r.vote_average ? Number(r.vote_average.toFixed(1)) : 8.5,
               posterUrl: poster,
@@ -1699,16 +1703,17 @@ async function fetchPopularWatch(
         .slice(0, 18)
         .map((s) => {
           const poster = s.image?.medium || s.image?.original || '';
+          const isAnime = s.genres?.includes('Anime') || (s.type === 'Animation' && s.language === 'Japanese');
           return {
             domain: 'watch' as const,
-            kind: 'show' as const,
+            kind: isAnime ? 'anime' : 'show' as const,
             id: `tvmaze-${s.id}`,
             source: 'tvmaze' as const,
             externalId: s.id,
             title: s.name!,
             year: s.premiered ? Number(s.premiered.slice(0, 4)) : 2018,
-            mediaType: 'tv' as const,
-            genres: s.genres?.length ? s.genres.slice(0, 2) : ['Series'],
+            mediaType: isAnime ? 'anime' : 'tv' as const,
+            genres: s.genres?.length ? s.genres.slice(0, 2) : (isAnime ? ['Anime'] : ['Series']),
             rating: s.rating?.average || 8.4,
             posterUrl: poster,
             backdropUrl: s.image?.original || poster,
@@ -4227,15 +4232,16 @@ async function searchTmdbMulti(query: string, apiKey?: string): Promise<LiveSear
         98,
         Math.round(Math.log10(Math.max(1, tmdbSignal)) * 18)
       );
+      const isAnime = !isMovie && r.genre_ids?.includes(16) && r.original_language === 'ja';
       return {
         domain: 'watch' as const,
-        kind: isMovie ? ('movie' as const) : ('show' as const),
+        kind: isMovie ? ('movie' as const) : (isAnime ? ('anime' as const) : ('show' as const)),
         id: `tmdb-${r.media_type}-${r.id}`,
         source: 'tmdb' as const,
         externalId: r.id,
         title: r.title || r.name || 'Untitled',
         year: dateStr ? Number(dateStr.slice(0, 4)) : 2024,
-        mediaType: isMovie ? ('movie' as const) : ('tv' as const),
+        mediaType: isMovie ? ('movie' as const) : (isAnime ? 'anime' : 'tv'),
         genres: mapTmdbGenres(r.genre_ids, r.original_language, isMovie),
         rating: r.vote_average ? Number(r.vote_average.toFixed(1)) : 7.8,
         posterUrl: poster,
@@ -4392,7 +4398,7 @@ export async function hydrateLiveShow(item: LiveSearchResult, tmdbApiKey?: strin
       year: item.year,
       genres,
       rating: item.rating,
-      mediaType: 'tv',
+      mediaType: 'anime',
       posterUrl: item.posterUrl,
       backdropUrl: fallbackStill,
       overview: item.overview,
@@ -5320,7 +5326,7 @@ export async function fetchSingleComicIssueDetail(
   }
 }
 
-async function hydrateTvMazeShow(item: LiveSearchResult): Promise<Show> {
+async function hydrateTvMazeShow(item: LiveSearchResult): Promise<Show | Anime> {
   const res = await fetch(
     `https://api.tvmaze.com/shows/${item.externalId}?embed[]=episodes&embed[]=cast`
   );
@@ -5382,14 +5388,14 @@ async function hydrateTvMazeShow(item: LiveSearchResult): Promise<Show> {
       avatarUrl: c.character?.image?.medium || c.person?.image?.medium || '',
     }));
 
-  return {
+  const isAnime = data.genres?.includes('Anime') || (data.type === 'Animation' && data.language === 'Japanese');
+  const base = {
     id: item.id,
     tvmazeId: Number(item.externalId),
     title: data.name || item.title,
     year: data.premiered ? Number(data.premiered.slice(0, 4)) : item.year,
     genres: data.genres?.length ? data.genres : item.genres,
     rating: data.rating?.average || item.rating,
-    mediaType: 'tv',
     posterUrl: data.image?.original || data.image?.medium || item.posterUrl,
     backdropUrl,
     overview: stripHtml(data.summary) || item.overview,
@@ -5399,6 +5405,10 @@ async function hydrateTvMazeShow(item: LiveSearchResult): Promise<Show> {
     seasons: seasons.length > 0 ? seasons : fallbackShowFromSearch(item).seasons,
     cast,
   };
+  if (isAnime) {
+    return { ...base, mediaType: 'anime' as const, anilistId: undefined, malId: undefined, format: 'TV' as const, source: 'TVMaze' };
+  }
+  return { ...base, mediaType: 'tv' as const };
 }
 
 async function hydrateTmdbShow(item: LiveSearchResult, apiKey?: string): Promise<Show | Anime> {
@@ -5406,7 +5416,7 @@ async function hydrateTmdbShow(item: LiveSearchResult, apiKey?: string): Promise
   let data: {
     name?: string;
     first_air_date?: string;
-    genres?: Array<{ name: string }>;
+    genres?: Array<{ id: number; name: string }>;
     vote_average?: number;
     poster_path?: string;
     backdrop_path?: string;
@@ -5415,6 +5425,7 @@ async function hydrateTmdbShow(item: LiveSearchResult, apiKey?: string): Promise
     networks?: Array<{ name: string }>;
     number_of_episodes?: number;
     seasons?: Array<{ season_number: number }>;
+    original_language?: string;
     credits?: {
       cast?: Array<{ id: number; name: string; character: string; profile_path?: string }>;
     };
@@ -5514,9 +5525,9 @@ async function hydrateTmdbShow(item: LiveSearchResult, apiKey?: string): Promise
     tmdbId: Number(item.externalId),
     title: data.name || item.title,
     year: data.first_air_date ? Number(data.first_air_date.slice(0, 4)) : item.year,
-    genres: ((data.genres || []) as Array<{ name: string }>).map((g) => g.name),
+    genres: ((data.genres || []) as Array<{ id: number; name: string }>).map((g) => g.name),
     rating: data.vote_average ? Number(data.vote_average.toFixed(1)) : item.rating,
-    mediaType: 'tv',
+    mediaType: (data.genres?.some((g) => g.id === 16) && data.original_language === 'ja') ? 'anime' : 'tv',
     posterUrl: data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : item.posterUrl,
     backdropUrl: data.backdrop_path
       ? `https://image.tmdb.org/t/p/w1280${data.backdrop_path}`
@@ -5831,8 +5842,21 @@ export async function enrichImportCandidate(
                   tvData.image?.original || tvData.image?.medium || candidate.posterUrl || '',
                 overview: stripHtml(tvData.summary) || candidate.overview || '',
               });
+              if (show.mediaType === 'anime') {
+                return {
+                  candidate: { ...candidate, mediaType: 'anime' },
+                  selected: !candidate.existingId,
+                  anime: {
+                    ...show,
+                    posterUrl: show.posterUrl || candidate.posterUrl || '',
+                    backdropUrl: show.backdropUrl || candidate.posterUrl || '',
+                    genres: show.genres.length > 0 ? show.genres : candidate.genres,
+                    rating: show.rating || candidate.communityRating || 7.8,
+                  },
+                };
+              }
               return {
-                candidate: { ...candidate, mediaType: show.mediaType },
+                candidate: { ...candidate, mediaType: 'tv' },
                 selected: !candidate.existingId,
                 show: {
                   ...show,
