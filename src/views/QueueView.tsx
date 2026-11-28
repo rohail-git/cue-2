@@ -21,6 +21,7 @@ import {
 } from '../utils/containers';
 import { computeTasteProfile } from '../utils/cueMind';
 import { getComicEditionLabel, resolveComicEditionCover } from '../utils/editions';
+import { buildDedupedHistoryFeed } from '../utils/recentEntries';
 import { formatGameMeta, getReadStats, getShowStats, isMovieReleased, pad2 } from '../utils/stats';
 
 let sessionInitialMindSide: 'continue' | 'discover' = 'continue';
@@ -100,7 +101,7 @@ export function QueueView() {
     timersRef.current.push(tCommit, tClear);
   };
 
-  const allHistory = useMemo(() => state.history || [], [state.history]);
+  const allHistory = useMemo(() => buildDedupedHistoryFeed(state.history || [], 5), [state.history]);
 
   const openHistoryEntry = (entry: HistoryEntry) => {
     if (entry.mediaKind === 'show') pushRoute({ view: 'show-detail', showId: entry.mediaId });

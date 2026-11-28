@@ -8,6 +8,7 @@ import { MobileDomainBar, ScrollUpHistoryFeed } from '../components/ScrollUpHist
 import { useCueStore, useModalBackHandler } from '../store/useCueStore';
 import type { ReadFilter, ReadItem, UpcomingEntry } from '../types';
 import { getMediaCollectionBadge } from '../utils/collection';
+import { buildDedupedHistoryFeed } from '../utils/recentEntries';
 import { getComicEditionLabel, resolveComicEditionCover } from '../utils/editions';
 import { classifyReadFormat } from '../utils/mediaImport';
 import {
@@ -96,7 +97,7 @@ export function ReadView({ calendarMode = false }: { calendarMode?: boolean }) {
   };
 
   const readHistory = useMemo(
-    () => (state.history || []).filter((h) => h.domain === 'read'),
+    () => buildDedupedHistoryFeed((state.history || []).filter((h) => h.domain === 'read'), 5),
     [state.history]
   );
 

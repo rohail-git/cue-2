@@ -9,6 +9,7 @@ import { MobileDomainBar, ScrollUpHistoryFeed } from '../components/ScrollUpHist
 import { useCueStore, useModalBackHandler } from '../store/useCueStore';
 import type { HistoryEntry, Movie, Show, UpcomingEntry, WatchFilter } from '../types';
 import { getMediaCollectionBadge } from '../utils/collection';
+import { buildDedupedHistoryFeed } from '../utils/recentEntries';
 import {
   formatEpisodeCode,
   formatUpcomingReleaseLabel,
@@ -114,7 +115,7 @@ export function WatchView({ calendarMode = false }: { calendarMode?: boolean }) 
   };
 
   const watchHistory = useMemo(
-    () => (state.history || []).filter((h) => h.domain === 'watch'),
+    () => buildDedupedHistoryFeed((state.history || []).filter((h) => h.domain === 'watch'), 5),
     [state.history]
   );
 

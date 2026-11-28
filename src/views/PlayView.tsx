@@ -20,6 +20,7 @@ import { MobileDomainBar, ScrollUpHistoryFeed } from '../components/ScrollUpHist
 import { useCueStore, useModalBackHandler } from '../store/useCueStore';
 import type { GameChapterUnit, GameItem, GameWatchStatus, PlayFilter } from '../types';
 import { getMediaCollectionBadge } from '../utils/collection';
+import { buildDedupedHistoryFeed } from '../utils/recentEntries';
 import { formatGameMeta, pad2 } from '../utils/stats';
 
 function formatGameUnitShort(chapter: number, unit: GameChapterUnit = 'chapters'): string {
@@ -114,7 +115,7 @@ export function PlayView({ calendarMode = false }: { calendarMode?: boolean }) {
   };
 
   const playHistory = useMemo(
-    () => (state.history || []).filter((h) => h.domain === 'play'),
+    () => buildDedupedHistoryFeed((state.history || []).filter((h) => h.domain === 'play'), 5),
     [state.history]
   );
 

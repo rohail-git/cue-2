@@ -21,11 +21,12 @@ import {
   Tv,
   X,
 } from 'lucide-react';
-import type { CollectionDetails, CueStoreState, OwnershipStatus } from '../types';
+import type { CollectionDetails, CueStoreState, HistoryEntry, OwnershipStatus } from '../types';
 import {
   computeCollectionLedger,
   type CollectionLedgerEntry,
 } from '../utils/collection';
+import { buildDedupedHistoryFeed } from '../utils/recentEntries';
 import { computeTasteProfile } from '../utils/cueMind';
 import {
   downloadTextFile,
@@ -241,6 +242,14 @@ export function JournalAdvancedStats({
   const ringRadius = 36;
   const ringCirc = 2 * Math.PI * ringRadius;
   const ringOffset = ringCirc * (1 - stats.habits.completionRatePct / 100);
+
+  const dedupedHistory = useMemo(() => {
+    let filtered = state.history || [];
+    if (scope !== 'all') {
+      filtered = filtered.filter((h) => h.domain === scope);
+    }
+    return buildDedupedHistoryFeed(filtered, 500);
+  }, [state.history, scope]);
 
   return (
     <div className="space-y-4 pb-6">
@@ -1194,6 +1203,32 @@ export function JournalAdvancedStats({
         </section>
       </div>
 
+      {/* 13. Full Activity History (deduplicated, newest first) */}
+      <section className="rounded-[22px] bg-surface border border-white/[0.06] p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5">
+            <Archive className={`w-4 h-4 ${accent.text}`} />
+            <h2 className="font-display font-bold text-base text-ink">Activity History</h2>
+          </div>
+          <span className="text-xs text-ink-dim tabular-nums">
+            {dedupedHistory.length} unique titles
+          </span>
+        </div>
+        {dedupedHistory.length === 0 ? (
+          <p className="text-xs text-ink-faint py-4 text-center">No activity logged yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {dedupedHistory.map((entry) => (
+              <HistoryEntryRow
+                key={entry.id}
+                entry={entry}
+                onOpen={onOpenItem}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* 12. My Collection Ledger (Owned / Wishlist, Spend, Efficiency & Inline Editor) */}
       <AdvancedCollectionLedger
         state={state}
@@ -1203,6 +1238,59 @@ export function JournalAdvancedStats({
         onSaveCollectionDetails={onSaveCollectionDetails}
       />
     </div>
+  );
+}
+
+function HistoryEntryRow({
+  entry,
+  onOpen,
+}: {
+  entry: HistoryEntry;
+  onOpen: (item: Pick<InvestedTitleItem, 'domain' | 'kind' | 'id'>) => void;
+}) {
+  const domainTone =
+    entry.domain === 'watch'
+      ? { bg: 'bg-watch/15 text-watch', border: 'border-watch/30', badge: 'text-watch' }
+      : entry.domain === 'read'
+      ? { bg: 'bg-read/15 text-read', border: 'border-read/30', badge: 'text-read' }
+      : { bg: 'bg-play/15 text-play', border: 'border-play/30', badge: 'text-play' };
+
+  const kindLabel =
+    entry.mediaKind === 'anime'
+      ? 'Anime'
+      : entry.mediaKind === 'show'
+      ? 'Show'
+      : entry.mediaKind === 'movie'
+      ? 'Movie'
+      : entry.mediaKind === 'game'
+      ? 'Game'
+      : 'Read';
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen({ domain: entry.domain, kind: entry.mediaKind as any, id: entry.mediaId })}
+      className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-background/60 border border-white/[0.04] hover:bg-white/[0.08] transition-colors text-left"
+    >
+      <div className="w-10 h-14 rounded-lg overflow-hidden bg-surface-raised shrink-0">
+        <MediaImage src={entry.posterUrl} alt={entry.title} className="w-full h-full object-cover" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-ink truncate">{entry.title}</p>
+          <span className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${domainTone.bg} ${domainTone.border} shrink-0`}>
+            {kindLabel}
+          </span>
+        </div>
+        {entry.codeLabel && (
+          <span className="text-[11px] text-ink-dim tabular-nums">{entry.codeLabel}</span>
+        )}
+        <p className="text-[11px] text-ink-faint mt-0.5">{entry.subtitle}</p>
+      </div>
+      <span className={`text-[11px] font-mono tabular-nums ${domainTone.badge}`}>
+        {entry.loggedAt.slice(0, 10)}
+      </span>
+    </button>
   );
 }
 

@@ -1,4 +1,4 @@
-import type { CueStoreState, MediaDomain } from '../types';
+import type { CueStoreState, MediaDomain, HistoryEntry } from '../types';
 import { resolveComicEditionCover } from './editions';
 import { getReadStats, getShowStats } from './stats';
 
@@ -98,6 +98,28 @@ function mapJournalKind(
  * Collects recently logged, finished, rated, or tracked entries across Watch,
  * Read, and Play ordered newest-first by latest activity timestamp.
  */
+/**
+ * Builds a deduplicated history feed for scroll-up: most recent entry per media item,
+ * sorted newest-first, limited to `maxItems` (default 5).
+ */
+export function buildDedupedHistoryFeed(
+  history: HistoryEntry[],
+  maxItems = 5
+): HistoryEntry[] {
+  const byMedia = new Map<string, HistoryEntry>();
+  for (const h of history) {
+    const key = `${h.domain}:${h.mediaKind}:${h.mediaId}`;
+    const existing = byMedia.get(key);
+    const ms = parseActivityTimestampMs(h.loggedAt);
+    if (!existing || ms > parseActivityTimestampMs(existing.loggedAt)) {
+      byMedia.set(key, h);
+    }
+  }
+  return [...byMedia.values()]
+    .sort((a, b) => parseActivityTimestampMs(b.loggedAt) - parseActivityTimestampMs(a.loggedAt))
+    .slice(0, maxItems);
+}
+
 export function buildRecentEntries(
   state: CueStoreState,
   limit = 18,
