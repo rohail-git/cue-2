@@ -170,7 +170,7 @@ function normalizeLoadedCueState(raw: CueStoreState): CueStoreState {
     raw.settings.detailMode = 'simple';
   }
   if (raw.settings?.watchFilter === 'anime') {
-    raw.settings.watchFilter = 'tv';
+    // keep anime filter
   }
 
   // Migrate anime from shows to animes if not already separated
@@ -182,7 +182,7 @@ function normalizeLoadedCueState(raw: CueStoreState): CueStoreState {
   if (raw.shows) {
     const animeIds: string[] = [];
     for (const [id, show] of Object.entries(raw.shows)) {
-      if (show && (show as any).mediaType === 'anime') {
+      if (show && ((show as any).mediaType === 'anime' || (Array.isArray(show.genres) && show.genres.some((g: string) => g.toLowerCase() === 'anime')))) {
         animeIds.push(id);
       }
     }

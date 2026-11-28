@@ -632,6 +632,7 @@ export function WatchView({ calendarMode = false }: { calendarMode?: boolean }) 
   const filterTabs: { id: WatchFilter; label: string }[] = [
     { id: 'all', label: 'All' },
     { id: 'tv', label: 'Shows' },
+    { id: 'anime', label: 'Anime' },
     { id: 'movie', label: 'Movies' },
   ];
 
