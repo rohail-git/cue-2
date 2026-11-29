@@ -1438,9 +1438,18 @@ export function ShowDetailView({ showId }: { showId: string }) {
               show.id
             );
             if (res && res.episodes.length > 0) {
+              const seasonMap = new Map<number, Episode[]>();
+              for (const ep of res.episodes) {
+                const s = ep.season || 1;
+                if (!seasonMap.has(s)) seasonMap.set(s, []);
+                seasonMap.get(s)!.push(ep);
+              }
+              const seasons = Array.from(seasonMap.entries())
+                .sort(([a], [b]) => a - b)
+                .map(([number, episodes]) => ({ number, episodes }));
               updateShowEpisodes(
                 show.id,
-                [{ number: show.seasons[0]?.number || 1, episodes: res.episodes }],
+                seasons,
                 res.cast,
                 res.runtimeAvg
               );
