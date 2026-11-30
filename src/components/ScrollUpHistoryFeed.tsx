@@ -135,16 +135,22 @@ export function ScrollUpHistoryFeed({
     const keyChanged = initializedKeyRef.current !== resetAnchorKey;
 
     if (keyChanged) {
+      const isFirstInit = initializedKeyRef.current === null;
       initializedKeyRef.current = resetAnchorKey;
       prevHistoryCountRef.current = historyItems.length;
       prevHistoryHeightRef.current = currentHistoryHeight;
 
-      alignToAnchor();
-      const rafId = window.requestAnimationFrame(() => {
+      if (!isFirstInit) {
         alignToAnchor();
-        prevHistoryHeightRef.current = historyEl ? historyEl.getBoundingClientRect().height : 0;
-      });
-      return () => window.cancelAnimationFrame(rafId);
+        const rafId = window.requestAnimationFrame(() => {
+          alignToAnchor();
+          prevHistoryHeightRef.current = historyEl ? historyEl.getBoundingClientRect().height : 0;
+        });
+        return () => window.cancelAnimationFrame(rafId);
+      }
+      // On first init, don't scroll - let the anchor render naturally at top
+      prevHistoryHeightRef.current = historyEl ? historyEl.getBoundingClientRect().height : 0;
+      return;
     }
 
     if (historyItems.length !== prevHistoryCountRef.current) {

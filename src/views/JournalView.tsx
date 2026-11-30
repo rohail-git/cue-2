@@ -283,6 +283,18 @@ export function JournalView() {
     else pushRoute({ view: 'read-detail', readId: entry.mediaId });
   };
 
+  const openHistoryEntry = (entry: HistoryEntry) => {
+    if (entry.mediaKind === 'movie') {
+      pushRoute({ view: 'movie-detail', movieId: entry.mediaId });
+    } else if (entry.mediaKind === 'show' || entry.mediaKind === 'anime') {
+      pushRoute({ view: 'show-detail', showId: entry.mediaId });
+    } else if (entry.mediaKind === 'game') {
+      pushRoute({ view: 'game-detail', gameId: entry.mediaId });
+    } else {
+      pushRoute({ view: 'read-detail', readId: entry.mediaId });
+    }
+  };
+
   return (
     <div className="min-h-dvh pb-28 md:pb-14 bg-background">
       {/* Cover Banner */}
@@ -430,7 +442,22 @@ export function JournalView() {
               onSaveCollectionDetails={updateMediaCollectionDetails}
             />
           ) : (
-            <>
+            <ScrollUpHistoryFeed
+              historyItems={historyFeed}
+              onOpenHistoryItem={openHistoryEntry}
+              resetAnchorKey="journal"
+              stickyHeader={
+                <MobileDomainBar
+                  title="Journal"
+                  domainLabel="Journal"
+                  calendarMode={false}
+                  onOpenFilter={() => {}}
+                  onToggleCalendar={() => {}}
+                  filterAriaLabel="Journal settings"
+                  calendarAriaLabel="Toggle calendar"
+                />
+              }
+            >
               {/* 4 Unified Cross-Media Stat Tiles */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
                 <button
@@ -833,7 +860,7 @@ export function JournalView() {
             </div>
           )}
         </section>
-            </>
+            </ScrollUpHistoryFeed>
           )}
         </div>
       </div>
