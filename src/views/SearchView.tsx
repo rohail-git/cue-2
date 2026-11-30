@@ -846,17 +846,6 @@ export function SearchView({
                         {item.title}
                       </h3>
                       <div className="flex items-center gap-1.5 mt-1 min-w-0">
-                        <span
-                          className={`text-[9.5px] font-semibold uppercase tracking-wide px-1.5 py-[2px] rounded shrink-0 leading-none ${
-                            item.domain === 'watch'
-                              ? 'bg-watch/15 text-watch'
-                              : item.domain === 'read'
-                                ? 'bg-read/15 text-read'
-                                : 'bg-play/15 text-play'
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
                         <p className="text-xs text-ink-dim truncate flex items-center gap-1.5">
                           <span>{item.year}</span>
                           <span>·</span>

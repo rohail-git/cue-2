@@ -222,8 +222,6 @@ export function ReadView({ calendarMode = false }: { calendarMode?: boolean }) {
 
   const isPosterLayout = state.settings.readLayout === 'posters';
 
-  const formatBadge = (fmt: ReadItem['format']) =>
-    fmt === 'manga' ? 'Manga' : fmt === 'comic' ? 'Comic' : 'Novel';
 
   const renderReadCard = (item: ReadItem) => {
     const prog = state.readProgress[item.id];
@@ -343,8 +341,6 @@ export function ReadView({ calendarMode = false }: { calendarMode?: boolean }) {
         <BingersMediaRow
           key={item.id}
           title={item.title}
-          badgeLabel={formatBadge(item.format)}
-          badgeClassName="bg-read/15 text-read"
           posterUrl={displayCover}
           primaryLine={
             stats.current > 0
@@ -383,8 +379,6 @@ export function ReadView({ calendarMode = false }: { calendarMode?: boolean }) {
       <BingersMediaRow
         key={item.id}
         title={item.title}
-        badgeLabel={formatBadge(item.format)}
-        badgeClassName="bg-read/15 text-read"
         posterUrl={displayCover}
         primaryLine={
           stats.isFinished

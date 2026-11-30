@@ -8,8 +8,6 @@ export interface BingersMediaRowProps {
   secondaryLine?: string;
   posterUrl: string;
   posterTag?: string;
-  badgeLabel?: string;
-  badgeClassName?: string;
   progressRatio?: number;
   showProgress?: boolean;
   isHistory?: boolean;
@@ -31,8 +29,6 @@ export function BingersMediaRow({
   secondaryLine,
   posterUrl,
   posterTag,
-  badgeLabel,
-  badgeClassName,
   progressRatio = 0,
   showProgress = false,
   isHistory = false,
@@ -107,15 +103,6 @@ export function BingersMediaRow({
           </h3>
 
           <div className="flex items-center gap-1.5 mt-1 min-w-0">
-            {badgeLabel && (
-              <span
-                className={`text-[9.5px] font-semibold uppercase tracking-wide px-1.5 py-[2px] rounded shrink-0 leading-none ${
-                  badgeClassName || 'bg-white/8 text-ink-dim'
-                }`}
-              >
-                {badgeLabel}
-              </span>
-            )}
             <p
               className={`text-[13px] tabular-nums truncate ${
                 isHistory ? 'text-ink-faint' : 'text-ink/85'

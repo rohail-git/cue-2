@@ -260,8 +260,6 @@ export function PlayView({ calendarMode = false }: { calendarMode?: boolean }) {
       <BingersMediaRow
         key={game.id}
         title={game.title}
-        badgeLabel={prog?.platinum ? 'Platinum' : undefined}
-        badgeClassName="bg-play/15 text-play"
         posterUrl={game.coverUrl}
         primaryLine={
           hasChapters

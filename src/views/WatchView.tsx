@@ -376,8 +376,6 @@ export function WatchView({ calendarMode = false }: { calendarMode?: boolean }) 
         <BingersMediaRow
           key={show.id}
           title={show.title}
-          badgeLabel="Show"
-          badgeClassName="bg-watch/15 text-watch"
           posterUrl={show.posterUrl}
           primaryLine={
             stats.watchedUnique > 0
@@ -418,8 +416,6 @@ export function WatchView({ calendarMode = false }: { calendarMode?: boolean }) 
       <BingersMediaRow
         key={show.id}
         title={show.title}
-        badgeLabel="Show"
-        badgeClassName="bg-watch/15 text-watch"
         posterUrl={show.posterUrl}
         posterTag={next?.number === 1 ? 'PREMIERE' : undefined}
         primaryLine={
@@ -547,8 +543,6 @@ export function WatchView({ calendarMode = false }: { calendarMode?: boolean }) 
       <BingersMediaRow
         key={movie.id}
         title={movie.title}
-        badgeLabel="Movie"
-        badgeClassName="bg-watch/15 text-watch"
         posterUrl={movie.posterUrl}
         primaryLine={`${movie.year} · ${movie.runtime}m`}
         secondaryLine={[movie.director, movieCol.badgeText].filter(Boolean).join(' · ')}
@@ -594,8 +588,6 @@ export function WatchView({ calendarMode = false }: { calendarMode?: boolean }) 
       <BingersMediaRow
         key={entry.id}
         title={entry.title}
-        badgeLabel={entry.groupCount && entry.groupCount > 1 ? `+${entry.groupCount}` : undefined}
-        badgeClassName="bg-brand/15 text-brand"
         posterUrl={show?.posterUrl || entry.artworkUrl}
         primaryLine={entry.subtitle}
         secondaryLine={entry.episodeTitle}

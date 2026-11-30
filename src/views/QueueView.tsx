@@ -417,8 +417,6 @@ export function QueueView() {
               <BingersMediaRow
                 key={row.rowKey}
                 title={row.title}
-                badgeLabel={row.badgeLabel}
-                badgeClassName={row.badgeClassName}
                 posterUrl={row.posterUrl}
                 posterTag={row.posterTag}
                 primaryLine={row.primaryLine}
@@ -494,8 +492,6 @@ export function QueueView() {
               <BingersMediaRow
                 key={row.rowKey}
                 title={row.title}
-                badgeLabel={row.badgeLabel}
-                badgeClassName={row.badgeClassName}
                 posterUrl={row.posterUrl}
                 posterTag={row.posterTag}
                 primaryLine={row.primaryLine}
