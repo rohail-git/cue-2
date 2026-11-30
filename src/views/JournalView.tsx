@@ -16,6 +16,7 @@ import {
 import { DetailModeToggle } from '../components/DetailModeToggle';
 import { DeviceSyncModal } from '../components/DeviceSyncModal';
 import { JournalAdvancedStats } from '../components/JournalAdvancedStats';
+import { MobileDomainBar, ScrollUpHistoryFeed } from '../components/ScrollUpHistoryFeed';
 import { MediaImage } from '../components/MediaImage';
 import { MOOD_OPTIONS } from '../components/PersonalNotesSection';
 import { ProfileMediaPickerModal } from '../components/ProfileMediaPickerModal';
@@ -25,11 +26,12 @@ import type {
   DetailCardMode,
   MediaDomain,
   PersonalMood,
+  HistoryEntry,
 } from '../types';
 import { evaluateCustomListProgress } from '../utils/containers';
 import { requestQueueCueMindSide } from './QueueView';
 import type { JournalStatsScope } from '../utils/journalAnalytics';
-import { buildRecentEntries } from '../utils/recentEntries';
+import { buildRecentEntries, buildDedupedHistoryFeed } from '../utils/recentEntries';
 import {
   computeAllMediaStats,
   formatReadStatSummary,
@@ -179,6 +181,8 @@ export function JournalView() {
   };
 
   const recentEntries = useMemo(() => buildRecentEntries(state, 18), [state]);
+  const historyFeed = useMemo(() => buildDedupedHistoryFeed(state.history || [], 5), [state.history]);
+
 
   const totalLibraryCount = useMemo(() => {
     let count = 0;
