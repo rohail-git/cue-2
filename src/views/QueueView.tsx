@@ -19,7 +19,7 @@ import {
   evaluateMovieCollectionProgress,
   findMovieCollection,
 } from '../utils/containers';
-import { computeTasteProfile } from '../utils/cueMind';
+
 import { getComicEditionLabel, resolveComicEditionCover } from '../utils/editions';
 import { buildDedupedHistoryFeed } from '../utils/recentEntries';
 import { formatGameMeta, getReadStats, getShowStats, isMovieReleased, pad2 } from '../utils/stats';
@@ -78,8 +78,6 @@ export function QueueView() {
   useEffect(() => {
     setMindSide(sessionInitialMindSide);
   }, []);
-
-  const tasteProfile = useMemo(() => computeTasteProfile(state), [state]);
 
   useEffect(() => {
     return () => {
@@ -367,16 +365,14 @@ export function QueueView() {
         </div>
       </div>
 
-      {/* Cue Mind: Hidden on first boot (<5 entries); unlocks automatically at 5+ entries */}
-      {tasteProfile.isUnlocked && (
-        <CueMindCard
-          initialSide={mindSide}
-          onSideChange={(s) => {
-            sessionInitialMindSide = s;
-            setMindSide(s);
-          }}
-        />
-      )}
+      {/* Cue Mind: Always shown — shows welcome state when locked (<5 entries), full pulse when unlocked */}
+      <CueMindCard
+        initialSide={mindSide}
+        onSideChange={(s) => {
+          sessionInitialMindSide = s;
+          setMindSide(s);
+        }}
+      />
 
       {isEmpty && (
         <div className="rounded-[22px] bg-surface border border-white/[0.06] p-8 text-center my-4">

@@ -2,7 +2,7 @@
 
 Cue is a private, mobile-first media journal and progress tracker for **Shows & Movies**, **Books, Manga & Comics**, and **Video Games**.
 
-**Live App:** [cue-three-theta.vercel.app](https://cue-three-theta.vercel.app)
+**Live App:** [cue-2-eight.vercel.app](https://cue-2-eight.vercel.app)
 
 ---
 
@@ -23,7 +23,7 @@ Cue separates media tracking into two layers so you never double-log progress:
 ## Key Features
 
 - **Cue Queue (`Up Next`) & Resilient History Navigation:** Unfinished released episodes, chapters, comic issues, and active games in one clean queue — automatically filtering out unreleased TBA or future solicitations while preserving dateless classic shows, paired with URL-hashed browser history synchronization and preserved **Search** queries, live results, expanded rails, and scroll positions across Back navigation.
-- **Cue Mind (`Continue` & `Discover`):** Contextual taste engine hidden cleanly behind Journal onboarding until you have logged at least 5 entries, helping you either resume momentum (`Smart`, `Quick`, `Deep`, `Finish`) or discover trending runs and series.
+- **Cue Mind (`Continue` & `Discover`):** Contextual taste engine that greets you on first boot with a welcome/get-started state, then unlocks full personalized picks at 5+ logged entries — helping you either resume momentum (`Smart`, `Quick`, `Deep`, `Finish`) or discover trending runs and series.
 - **Watch (TV, Anime & Movies):** Unified Watch view powered by TMDB and AniList/AniZip, including episode stills, per-episode ratings, rewatches, "Where to watch" providers, and subtle Blu-ray / 4K / DVD collection tracking.
 - **Read (Novels, Manga, Comics & Omnibuses):** Open Library, MangaDex, MangaUpdates, AniList, Google Books, and cross-publisher comic issue hydration covering **Marvel, DC, Image, Dark Horse Comics, IDW Publishing, BOOM! Studios**, optional universal **Comic Vine** (`COMICVINE_API_KEY`), live **MangaUpdates + MangaDex chapter count resolution** for ongoing series (no stale 80-chapter fallback), user-assisted **"Fix info & count"** tools (1-tap live refresh, Google/web snippet count parser, `+1`/`+10` bump, and locked cover/title/count overrides across Read & Shows), live camera **ISBN Barcode Scanner**, custom indie comic run creator, and subtle **Collecting** (`Owned` / `Wishlist` tracking at single-issue, edition, and book/series levels with variant/shelf notes and cross-container atomic sync).
 - **Play (Games):** IGDB & Steam-backed game library with automatic Steam/IGDB enrichment for imported stubs (`api/igdb.ts?action=enrich`), story chapter/mission tracking, storefront/platform ownership tracking (`Steam`, `Epic Games`, `GOG`, `Itch.io`, physical consoles), one-tap **Suggest chapters & missions** (via curated catalog, Wikipedia/web lookup, or Google AI Mode copy-and-paste parser), and **"Fix info & art"** for auto-matching or editing covers, developers, overviews, and chapters.

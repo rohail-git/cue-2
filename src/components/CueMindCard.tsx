@@ -7,6 +7,7 @@ import {
   Plus,
   RefreshCw,
   Sparkles,
+  Upload,
   X,
 } from 'lucide-react';
 import {
@@ -21,6 +22,7 @@ import { useCueStore } from '../store/useCueStore';
 import {
   computeCueMind,
   computeCueMindDiscover,
+  CUE_MIND_UNLOCK_THRESHOLD,
   type CueMindDiscoverPick,
   type CueMindThought,
   type DiscoverMindScope,
@@ -66,6 +68,7 @@ export function CueMindCard({
     state,
     pushRoute,
     switchTab,
+    setImportModalOpen,
     patchMediaMetadata,
     updateSettings,
     showToast,
@@ -250,6 +253,59 @@ export function CueMindCard({
         : 'bg-play/15 text-play';
 
   const showIntroBanner = snapshot.taste.isUnlocked && !state.settings.cueMindIntroDismissed;
+  const isLocked = !snapshot.taste.isUnlocked;
+
+  // Locked state: Welcome / Get Started view
+  if (isLocked) {
+    return (
+      <section aria-label="Cue Mind" className="rounded-[22px] bg-surface border border-white/[0.06] p-4 mb-6 space-y-3">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-brand">
+            <Sparkles className="w-3.5 h-3.5" />
+            Cue Mind
+          </span>
+          <span className="text-[11px] text-ink-faint">{'·'} {snapshot.greeting}</span>
+        </div>
+
+        <div className="rounded-[16px] bg-background/70 border border-white/[0.05] p-5 space-y-3 animate-fade-in">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-brand/15 border border-brand/30 flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5 text-brand" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-display font-bold text-[16px] text-ink">Teach Cue Mind your taste</h3>
+              <p className="text-xs text-ink-dim mt-0.5 leading-snug">
+                Log titles you've watched, read, or played — each entry sharpens your personalized Continue & Discover picks.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap pt-1">
+            <button
+              type="button"
+              onClick={() => switchTab('search')}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand text-brand-ink text-sm font-semibold hover:opacity-95 transition-opacity"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add your first title</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setImportModalOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-raised border border-white/10 text-ink text-sm font-semibold hover:bg-white/10 transition-colors"
+            >
+              <Upload className="w-4 h-4 text-watch" />
+              <span>Import IMDb / CSV</span>
+            </button>
+          </div>
+
+          <p className="text-[10.5px] text-ink-faint text-center">
+            Unlocks automatically at {CUE_MIND_UNLOCK_THRESHOLD}+ entries — {snapshot.taste.learnedEntriesCount} so far
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -263,7 +319,7 @@ export function CueMindCard({
             <Sparkles className="w-3.5 h-3.5" />
             Cue Mind
           </span>
-          <span className="text-[11px] text-ink-faint">· {snapshot.greeting}</span>
+          <span className="text-[11px] text-ink-faint">{'·'} {snapshot.greeting}</span>
         </div>
       </div>
 
@@ -276,7 +332,7 @@ export function CueMindCard({
             </p>
             <p className="text-[11.5px] text-ink-dim leading-snug">
               Pick what to <span className="text-ink font-medium">Continue</span> or flip to{' '}
-              <span className="text-ink font-medium">Discover</span> tailored matches across Watch, Read &amp; Play.
+              <span className="text-ink font-medium">Discover</span> tailored matches across Watch, Read & Play.
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
