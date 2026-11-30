@@ -131,6 +131,7 @@ export interface Show {
   totalEpisodes: number;
   seasons: Season[];
   cast: CastMember[];
+  franchiseId?: string;
 }
 
 export interface Anime {
@@ -153,6 +154,7 @@ export interface Anime {
   cast: CastMember[];
   format?: 'TV' | 'Movie' | 'OVA' | 'ONA' | 'Special' | 'Music';
   source?: string;
+  franchiseId?: string;
 }
 
 export interface Movie {
@@ -171,6 +173,7 @@ export interface Movie {
   releaseDate: string;
   trailerUrl?: string;
   cast: CastMember[];
+  franchiseId?: string;
 }
 
 export interface ReadItem {
@@ -202,6 +205,7 @@ export interface ReadItem {
   comicSeriesWiki?: ComicWikiSlug;
   comicSeriesVolTitle?: string;
   isbn?: string;
+  franchiseId?: string;
 }
 
 export type GameChapterUnit = 'chapters' | 'acts' | 'missions' | 'milestones';
@@ -227,7 +231,8 @@ export interface GameItem {
   coverUrl: string;
   backdropUrl: string;
   overview: string;
-  franchise?: string;
+  franchiseId?: string;
+  franchise?: string; // deprecated, use franchiseId
   totalChapters?: number;
   chapterUnit?: GameChapterUnit;
   chapterSource?: GameChapterSource;
@@ -390,10 +395,23 @@ export interface JournalEntry {
 export interface CustomListStep {
   id: string;
   title: string;
-  seriesTitle: string;
-  issueNumber: number;
-  atomicId: string;
-  readItemId?: string;
+  mediaKind: 'show' | 'anime' | 'movie' | 'read' | 'game';
+  mediaId: string;
+  // For shows/anime: season + episode
+  seasonNumber?: number;
+  episodeNumber?: number;
+  // For comics: issue number + atomicId
+  issueNumber?: number;
+  atomicId?: string;
+  // For novels/manga: chapter number
+  chapterNumber?: number;
+  // For games: chapter/act/mission number
+  chapterUnit?: number;
+  // Display
+  seriesTitle?: string;
+  subtitle?: string;
+  posterUrl?: string;
+  order?: number;
 }
 
 export interface CustomList {
@@ -476,6 +494,82 @@ export type RouteView =
   | { view: 'library-play' }
   | { view: 'list-detail'; listId: string };
 
+export interface Franchise {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  posterUrl?: string;
+  backdropUrl?: string;
+  mediaLinks: {
+    shows?: string[];
+    animes?: string[];
+    movies?: string[];
+    readItems?: string[];
+    games?: string[];
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CreatorRole =
+  | 'author'
+  | 'director'
+  | 'mangaka'
+  | 'studio'
+  | 'developer'
+  | 'artist'
+  | 'writer'
+  | 'producer'
+  | 'publisher'
+  | 'actor'
+  | 'voice_actor'
+  | 'composer'
+  | 'designer';
+
+export interface Creator {
+  id: string;
+  name: string;
+  normalizedName: string;
+  roles: CreatorRole[];
+  avatarUrl?: string;
+  bio?: string;
+  externalIds?: {
+    anilistId?: number;
+    tmdbId?: number;
+    malId?: number;
+    igdbId?: number;
+    openLibraryId?: string;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreatorLink {
+  creatorId: string;
+  role: CreatorRole;
+  mediaKind: 'show' | 'anime' | 'movie' | 'read' | 'game';
+  mediaId: string;
+  seasonNumber?: number;
+  episodeNumber?: number;
+  issueNumber?: number;
+  chapterNumber?: number;
+  order?: number;
+}
+
+export interface MediaContainer {
+  id: string;
+  mediaKind: 'show' | 'anime' | 'movie' | 'read' | 'game';
+  parentId: string;
+  type: 'season' | 'cour' | 'volume' | 'arc' | 'act' | 'dlc' | 'collection' | 'part' | 'book';
+  number: number;
+  title?: string;
+  subtitle?: string;
+  atomicUnitIds: string[];
+  order?: number;
+  metadata?: Record<string, unknown>;
+}
+
 export interface CueStoreState {
   shows: Record<string, Show>;
   animes: Record<string, Anime>;
@@ -504,4 +598,9 @@ export interface CueStoreState {
   profile: UserProfile;
   notifications: AppNotification[];
   settings: AppSettings;
+  franchises: Record<string, Franchise>;
+  franchiseOrder: string[];
+  creators: Record<string, Creator>;
+  creatorLinks: CreatorLink[];
+  mediaContainers: Record<string, MediaContainer>;
 }

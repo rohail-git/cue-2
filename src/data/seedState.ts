@@ -874,6 +874,11 @@ export function createSeedState(): CueStoreState {
       cueMindIntroDismissed: false,
       tmdbApiKey: '',
     },
+    franchises: {},
+    franchiseOrder: [],
+    creators: {},
+    creatorLinks: [],
+    mediaContainers: {},
   };
 }
 
@@ -925,5 +930,10 @@ export function createEmptyState(): CueStoreState {
       cueMindIntroDismissed: false,
       tmdbApiKey: '',
     },
+    franchises: {},
+    franchiseOrder: [],
+    creators: {},
+    creatorLinks: [],
+    mediaContainers: {},
   };
 }

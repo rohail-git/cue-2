@@ -2,8 +2,10 @@ import type {
   CueStoreState,
   CustomList,
   GeneralizedComicEditionId,
+  MediaContainer,
   ReadItem,
   ReadProgress,
+  Season,
 } from '../types';
 import {
   getAvailableComicEditions,
@@ -1108,7 +1110,7 @@ export interface EvaluatedCustomList {
   isComplete: boolean;
   calculatedAvg: number | null;
   ratedCount: number;
-  nextItem: { kind: 'show' | 'movie' | 'read' | 'game'; id: string; title: string; unitHint: string } | null;
+  nextItem: { kind: 'show' | 'anime' | 'movie' | 'read' | 'game'; id: string; title: string; unitHint: string } | null;
 }
 
 export function evaluateCustomListProgress(
@@ -1121,7 +1123,8 @@ export function evaluateCustomListProgress(
     const stepRatings: number[] = [];
     let firstUnread: NonNullable<CustomList['steps']>[number] | null = null;
     for (const step of list.steps) {
-      const atom = state.atomicReadUnits?.[step.atomicId];
+      const atomId = step.atomicId;
+      const atom = atomId ? state.atomicReadUnits?.[atomId] : undefined;
       const done = (atom?.count || 0) > 0;
       if (done) {
         completedSteps += 1;
@@ -1146,10 +1149,12 @@ export function evaluateCustomListProgress(
       ratedCount: stepRatings.length,
       nextItem: firstUnread
         ? {
-            kind: 'read',
-            id: firstUnread.readItemId || list.id,
+            kind: firstUnread.mediaKind || 'read',
+            id: firstUnread.mediaId || list.id,
             title: firstUnread.title,
-            unitHint: `${firstUnread.seriesTitle} #${firstUnread.issueNumber}`,
+            unitHint: firstUnread.seriesTitle && firstUnread.issueNumber
+              ? `${firstUnread.seriesTitle} #${firstUnread.issueNumber}`
+              : firstUnread.title,
           }
         : null,
     };
@@ -1288,4 +1293,354 @@ export function recomputeAutoCollectionRatings(state: CueStoreState): CueStoreSt
   }
 
   return changed ? { ...state, collectionRatings: nextRatings } : state;
+}
+
+// ============================================================================
+// Unified Media Container Evaluation Functions
+// ============================================================================
+
+/**
+ * Evaluate Show containers (Seasons)
+ * Converts Show.seasons[] into MediaContainer[] for unified handling
+ */
+export function evaluateShowContainers(
+  showId: string,
+  show: { seasons: Season[]; totalEpisodes: number },
+  state: CueStoreState
+): MediaContainer[] {
+  const containers: MediaContainer[] = [];
+  const prog = state.showProgress[showId];
+
+  for (const season of show.seasons) {
+    const episodeKeys: string[] = [];
+    let watchedCount = 0;
+
+    for (const ep of season.episodes) {
+      const key = `S${String(ep.season).padStart(2, '0')}E${String(ep.number).padStart(2, '0')}`;
+      episodeKeys.push(key);
+      if (prog?.episodeCounts?.[key]) watchedCount++;
+    }
+
+    containers.push({
+      id: `show-${showId}-s${season.number}`,
+      mediaKind: 'show',
+      parentId: showId,
+      type: 'season',
+      number: season.number,
+      title: `Season ${season.number}`,
+      atomicUnitIds: episodeKeys,
+      order: season.number,
+      metadata: {
+        totalEpisodes: season.episodes.length,
+        watchedEpisodes: watchedCount,
+      },
+    });
+  }
+
+  return containers;
+}
+
+/**
+ * Evaluate Anime containers (Seasons/Cours)
+ * Converts Anime.seasons[] into MediaContainer[] for unified handling
+ */
+export function evaluateAnimeContainers(
+  animeId: string,
+  anime: { seasons: Season[]; totalEpisodes: number; format?: string },
+  state: CueStoreState
+): MediaContainer[] {
+  const containers: MediaContainer[] = [];
+  const prog = state.animeProgress[animeId];
+
+  for (const season of anime.seasons) {
+    const episodeKeys: string[] = [];
+    let watchedCount = 0;
+
+    for (const ep of season.episodes) {
+      const key = `S${String(ep.season).padStart(2, '0')}E${String(ep.number).padStart(2, '0')}`;
+      episodeKeys.push(key);
+      if (prog?.episodeCounts?.[key]) watchedCount++;
+    }
+
+    // Determine if this is a cour or season based on format
+    const isCour = anime.format === 'TV' && season.episodes.length <= 13;
+
+    containers.push({
+      id: `anime-${animeId}-s${season.number}`,
+      mediaKind: 'anime',
+      parentId: animeId,
+      type: isCour ? 'cour' : 'season',
+      number: season.number,
+      title: `Season ${season.number}`,
+      atomicUnitIds: episodeKeys,
+      order: season.number,
+      metadata: {
+        totalEpisodes: season.episodes.length,
+        watchedEpisodes: watchedCount,
+      },
+    });
+  }
+
+  return containers;
+}
+
+/**
+ * Evaluate Movie containers (Collections/Trilogies)
+ * Uses KNOWN_MOVIE_COLLECTIONS to find which collection this movie belongs to
+ */
+export function evaluateMovieContainers(
+  movieId: string,
+  movie: { title: string; year: number },
+  state: CueStoreState
+): MediaContainer[] {
+  const collection = findMovieCollection(movie.title, movie.year);
+
+  if (!collection) {
+    // Single movie - no containers
+    return [];
+  }
+
+  // Check which entry in the collection this movie is
+  let entryIndex = -1;
+  for (let i = 0; i < collection.entries.length; i++) {
+    const entry = collection.entries[i];
+    if (
+      entry.title.toLowerCase() === movie.title.toLowerCase() ||
+      entry.aliases?.some((a) => a.toLowerCase() === movie.title.toLowerCase())
+    ) {
+      entryIndex = i;
+      break;
+    }
+  }
+
+  if (entryIndex === -1) return [];
+
+  // Create container for the collection
+  const movieIds = collection.entries
+    .map((e) => {
+      const m = Object.values(state.movies).find(
+        (mv) => mv.title.toLowerCase() === e.title.toLowerCase() || e.aliases?.some((a) => a.toLowerCase() === mv.title.toLowerCase())
+      );
+      return m?.id;
+    })
+    .filter(Boolean) as string[];
+
+  return [
+    {
+      id: `movie-col-${collection.id}`,
+      mediaKind: 'movie',
+      parentId: movieId,
+      type: 'collection',
+      number: 1,
+      title: collection.name,
+      atomicUnitIds: movieIds,
+      order: 1,
+      metadata: {
+        totalMovies: collection.entries.length,
+        watchedMovies: movieIds.filter((id) => state.movieProgress[id]?.watchCount > 0).length,
+        entryIndex,
+      },
+    },
+  ];
+}
+
+/**
+ * Evaluate Game containers (Acts/DLC/Chapters)
+ * Converts GameItem chapters into MediaContainer[]
+ */
+export function evaluateGameContainers(
+  gameId: string,
+  game: { totalChapters?: number; chapterUnit?: string; chapterSource?: string },
+  state: CueStoreState
+): MediaContainer[] {
+  const prog = state.gameProgress[gameId];
+  const totalChapters = game.totalChapters || 0;
+  const unit = game.chapterUnit || 'chapters';
+
+  if (totalChapters === 0) return [];
+
+  // Group chapters into acts if there are many chapters
+  const chaptersPerAct = totalChapters > 20 ? Math.ceil(totalChapters / 5) : totalChapters;
+  const numActs = Math.ceil(totalChapters / chaptersPerAct);
+
+  const containers: MediaContainer[] = [];
+
+  for (let act = 1; act <= numActs; act++) {
+    const start = (act - 1) * chaptersPerAct + 1;
+    const end = Math.min(act * chaptersPerAct, totalChapters);
+    const chapterKeys: string[] = [];
+    let completedCount = 0;
+
+    for (let ch = start; ch <= end; ch++) {
+      chapterKeys.push(`ch-${ch}`);
+      if (prog?.chapterFinishedAt?.[ch]) completedCount++;
+    }
+
+    containers.push({
+      id: `game-${gameId}-act${act}`,
+      mediaKind: 'game',
+      parentId: gameId,
+      type: 'act',
+      number: act,
+      title: `Act ${act} (${unit} ${start}-${end})`,
+      atomicUnitIds: chapterKeys,
+      order: act,
+      metadata: {
+        totalChapters: end - start + 1,
+        completedChapters: completedCount,
+        unit,
+      },
+    });
+  }
+
+  return containers;
+}
+
+/**
+ * Evaluate Read containers (Volumes/Parts for Novels, Manga; Volumes/Arcs for Comics)
+ */
+export function evaluateReadContainers(
+  readId: string,
+  readItem: { format: string; totalUnits: number; editions?: any[]; issueDetails?: Record<number, any> },
+  state: CueStoreState
+): MediaContainer[] {
+  const prog = state.readProgress[readId];
+  const format = readItem.format;
+  const totalUnits = readItem.totalUnits;
+  const containers: MediaContainer[] = [];
+
+  if (format === 'novel') {
+    // Novels: group chapters into volumes/parts (roughly 10-15 chapters per volume)
+    const chaptersPerVolume = totalUnits > 50 ? Math.ceil(totalUnits / 10) : totalUnits;
+    const numVolumes = Math.ceil(totalUnits / chaptersPerVolume);
+
+    for (let vol = 1; vol <= numVolumes; vol++) {
+      const start = (vol - 1) * chaptersPerVolume + 1;
+      const end = Math.min(vol * chaptersPerVolume, totalUnits);
+      const chapterKeys: string[] = [];
+      let completedCount = 0;
+
+      for (let ch = start; ch <= end; ch++) {
+        chapterKeys.push(`ch-${ch}`);
+        if (prog?.completedUnits?.includes(ch)) completedCount++;
+      }
+
+      containers.push({
+        id: `read-${readId}-vol${vol}`,
+        mediaKind: 'read',
+        parentId: readId,
+        type: 'volume',
+        number: vol,
+        title: `Volume ${vol} (Ch. ${start}-${end})`,
+        atomicUnitIds: chapterKeys,
+        order: vol,
+        metadata: {
+          totalChapters: end - start + 1,
+          completedChapters: completedCount,
+        },
+      });
+    }
+  } else if (format === 'manga') {
+    // Manga: use tankobon volumes (roughly 8-10 chapters per volume)
+    const chaptersPerVolume = totalUnits > 50 ? Math.ceil(totalUnits / 8) : totalUnits;
+    const numVolumes = Math.ceil(totalUnits / chaptersPerVolume);
+
+    for (let vol = 1; vol <= numVolumes; vol++) {
+      const start = (vol - 1) * chaptersPerVolume + 1;
+      const end = Math.min(vol * chaptersPerVolume, totalUnits);
+      const chapterKeys: string[] = [];
+      let completedCount = 0;
+
+      for (let ch = start; ch <= end; ch++) {
+        chapterKeys.push(`ch-${ch}`);
+        if (prog?.completedUnits?.includes(ch)) completedCount++;
+      }
+
+      containers.push({
+        id: `read-${readId}-vol${vol}`,
+        mediaKind: 'read',
+        parentId: readId,
+        type: 'volume',
+        number: vol,
+        title: `Vol. ${vol} (Ch. ${start}-${end})`,
+        atomicUnitIds: chapterKeys,
+        order: vol,
+        metadata: {
+          totalChapters: end - start + 1,
+          completedChapters: completedCount,
+        },
+      });
+    }
+  } else if (format === 'comic') {
+    // Comics: use editions (TPB, Hardcover, etc.) as volumes
+    if (readItem.editions && readItem.editions.length > 0) {
+      for (const edition of readItem.editions) {
+        const issueKeys: string[] = [];
+        let completedCount = 0;
+
+        // Use edition issue count or estimate from issueDetails
+        const issueCount = edition.issueCount || 6;
+
+        for (let i = 1; i <= issueCount; i++) {
+          const atomicId = `${readId}-${i}`;
+          issueKeys.push(atomicId);
+          if ((state.atomicReadUnits?.[atomicId]?.count ?? 0) > 0) completedCount++;
+        }
+
+        containers.push({
+          id: `read-${readId}-ed-${edition.id}`,
+          mediaKind: 'read',
+          parentId: readId,
+          type: 'volume',
+          number: edition.year || containers.length + 1,
+          title: `${edition.format.toUpperCase()}: ${edition.title}`,
+          atomicUnitIds: issueKeys,
+          order: edition.year || containers.length + 1,
+          metadata: {
+            format: edition.format,
+            totalIssues: issueCount,
+            completedIssues: completedCount,
+            isbn: edition.isbn,
+          },
+        });
+      }
+    } else if (readItem.issueDetails && Object.keys(readItem.issueDetails).length > 0) {
+      // Fallback: group issues into story arcs (every 6 issues)
+      const issues = Object.keys(readItem.issueDetails)
+        .map(Number)
+        .sort((a, b) => a - b);
+      const issuesPerArc = 6;
+      const numArcs = Math.ceil(issues.length / issuesPerArc);
+
+      for (let arc = 0; arc < numArcs; arc++) {
+        const arcIssues = issues.slice(arc * issuesPerArc, (arc + 1) * issuesPerArc);
+        const issueKeys: string[] = [];
+        let completedCount = 0;
+
+        for (const issueNum of arcIssues) {
+          const atomicId = `${readId}-${issueNum}`;
+          issueKeys.push(atomicId);
+          if ((state.atomicReadUnits?.[atomicId]?.count ?? 0) > 0) completedCount++;
+        }
+
+        containers.push({
+          id: `read-${readId}-arc${arc + 1}`,
+          mediaKind: 'read',
+          parentId: readId,
+          type: 'arc',
+          number: arc + 1,
+          title: `Arc ${arc + 1} (Issues ${arcIssues[0]}-${arcIssues[arcIssues.length - 1]})`,
+          atomicUnitIds: issueKeys,
+          order: arc + 1,
+          metadata: {
+            totalIssues: arcIssues.length,
+            completedIssues: completedCount,
+            issueNumbers: arcIssues,
+          },
+        });
+      }
+    }
+  }
+
+  return containers;
 }

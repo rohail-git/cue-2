@@ -25,8 +25,11 @@ import type {
   ComicOwnershipStatus,
   ComicWikiSlug,
   CompletionRun,
+  Creator,
+  CreatorLink,
   CueStoreState,
   CustomListStep,
+  Franchise,
   GameChapterSource,
   GameChapterUnit,
   GameItem,
@@ -36,6 +39,7 @@ import type {
   GeneralizedComicEditionId,
   HistoryEntry,
   JournalEntry,
+  MediaContainer,
   MediaDomain,
   Movie,
   MovieProgress,
@@ -649,7 +653,7 @@ interface CueContextValue {
     toIndex: number,
     target?: 'items' | 'steps'
   ) => void;
-  addReadingOrderStep: (listId: string, seriesTitle: string, issueNumber: number) => void;
+  addReadingOrderStep: (listId: string, step: Omit<CustomListStep, 'id'>) => void;
   removeReadingOrderStep: (listId: string, stepId: string) => void;
   toggleReadingOrderStep: (listId: string, stepId: string) => void;
 
@@ -698,6 +702,26 @@ interface CueContextValue {
     kind: 'show' | 'anime' | 'movie' | 'read' | 'game',
     id: string
   ) => void;
+
+  // Franchise / Universe
+  addFranchise: (input: Omit<Franchise, 'id' | 'createdAt' | 'updatedAt'>) => string;
+  updateFranchise: (id: string, patch: Partial<Franchise>) => void;
+  deleteFranchise: (id: string) => void;
+  linkMediaToFranchise: (franchiseId: string, mediaKind: 'show' | 'anime' | 'movie' | 'read' | 'game', mediaId: string) => void;
+  unlinkMediaFromFranchise: (franchiseId: string, mediaKind: 'show' | 'anime' | 'movie' | 'read' | 'game', mediaId: string) => void;
+
+  // Creators
+  addCreator: (input: Omit<Creator, 'id' | 'createdAt' | 'updatedAt' | 'normalizedName'>) => string;
+  updateCreator: (id: string, patch: Partial<Creator>) => void;
+  deleteCreator: (id: string) => void;
+  linkCreator: (link: Omit<CreatorLink, 'creatorId'>, creatorId: string) => void;
+  unlinkCreator: (creatorId: string, mediaKind: 'show' | 'anime' | 'movie' | 'read' | 'game', mediaId: string) => void;
+
+  // Media Containers
+  addMediaContainer: (container: Omit<MediaContainer, 'id'>) => string;
+  updateMediaContainer: (id: string, patch: Partial<MediaContainer>) => void;
+  deleteMediaContainer: (id: string) => void;
+  evaluateMediaContainers: (mediaKind: 'show' | 'anime' | 'movie' | 'read' | 'game', parentId: string) => MediaContainer[];
 
   updateProfile: (patch: Partial<UserProfile>) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
@@ -6702,6 +6726,247 @@ export function CueProvider({ children }: { children: React.ReactNode }) {
     [showToast]
   );
 
+  // Franchise / Universe
+  const addFranchise = useCallback(
+    (input: Omit<Franchise, 'id' | 'createdAt' | 'updatedAt'>) => {
+      const id = `fran-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const now = new Date().toISOString();
+      const franchise: Franchise = {
+        ...input,
+        id,
+        slug: input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+        mediaLinks: { shows: [], animes: [], movies: [], readItems: [], games: [] },
+        createdAt: now,
+        updatedAt: now,
+      };
+      commitState((prev) => ({
+        ...prev,
+        franchises: { ...prev.franchises, [id]: franchise },
+        franchiseOrder: [id, ...prev.franchiseOrder],
+      }));
+      showToast(`Created franchise "${franchise.name}"`);
+      return id;
+    },
+    [showToast, commitState]
+  );
+
+  const updateFranchise = useCallback(
+    (id: string, patch: Partial<Franchise>) => {
+      commitState((prev) => {
+        const existing = prev.franchises[id];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          franchises: {
+            ...prev.franchises,
+            [id]: { ...existing, ...patch, updatedAt: new Date().toISOString() },
+          },
+        };
+      });
+    },
+    [commitState]
+  );
+
+  const deleteFranchise = useCallback(
+    (id: string) => {
+      commitState((prev) => {
+        const { [id]: removed, ...rest } = prev.franchises;
+        return {
+          ...prev,
+          franchises: rest,
+          franchiseOrder: prev.franchiseOrder.filter((fid) => fid !== id),
+        };
+      });
+      showToast('Franchise deleted');
+    },
+    [commitState, showToast]
+  );
+
+  const linkMediaToFranchise = useCallback(
+    (franchiseId: string, mediaKind: 'show' | 'anime' | 'movie' | 'read' | 'game', mediaId: string) => {
+      commitState((prev) => {
+        const franchise = prev.franchises[franchiseId];
+        if (!franchise) return prev;
+        const key = mediaKind === 'show' ? 'shows' : mediaKind === 'anime' ? 'animes' : mediaKind === 'movie' ? 'movies' : mediaKind === 'read' ? 'readItems' : 'games';
+        const links = franchise.mediaLinks[key] || [];
+        if (links.includes(mediaId)) return prev;
+        return {
+          ...prev,
+          franchises: {
+            ...prev.franchises,
+            [franchiseId]: {
+              ...franchise,
+              mediaLinks: { ...franchise.mediaLinks, [key]: [...links, mediaId] },
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        };
+      });
+    },
+    [commitState]
+  );
+
+  const unlinkMediaFromFranchise = useCallback(
+    (franchiseId: string, mediaKind: 'show' | 'anime' | 'movie' | 'read' | 'game', mediaId: string) => {
+      commitState((prev) => {
+        const franchise = prev.franchises[franchiseId];
+        if (!franchise) return prev;
+        const key = mediaKind === 'show' ? 'shows' : mediaKind === 'anime' ? 'animes' : mediaKind === 'movie' ? 'movies' : mediaKind === 'read' ? 'readItems' : 'games';
+        const links = franchise.mediaLinks[key] || [];
+        return {
+          ...prev,
+          franchises: {
+            ...prev.franchises,
+            [franchiseId]: {
+              ...franchise,
+              mediaLinks: { ...franchise.mediaLinks, [key]: links.filter((id) => id !== mediaId) },
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        };
+      });
+    },
+    [commitState]
+  );
+
+  // Creators
+  const addCreator = useCallback(
+    (input: Omit<Creator, 'id' | 'createdAt' | 'updatedAt' | 'normalizedName'>) => {
+      const id = `cr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const now = new Date().toISOString();
+      const normalizedName = input.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const creator: Creator = {
+        ...input,
+        id,
+        normalizedName,
+        createdAt: now,
+        updatedAt: now,
+      };
+      commitState((prev) => ({
+        ...prev,
+        creators: { ...prev.creators, [id]: creator },
+      }));
+      showToast(`Added creator "${creator.name}"`);
+      return id;
+    },
+    [showToast, commitState]
+  );
+
+  const updateCreator = useCallback(
+    (id: string, patch: Partial<Creator>) => {
+      commitState((prev) => {
+        const existing = prev.creators[id];
+        if (!existing) return prev;
+        const normalizedName = patch.name ? patch.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() : existing.normalizedName;
+        return {
+          ...prev,
+          creators: {
+            ...prev.creators,
+            [id]: { ...existing, ...patch, normalizedName, updatedAt: new Date().toISOString() },
+          },
+        };
+      });
+    },
+    [commitState]
+  );
+
+  const deleteCreator = useCallback(
+    (id: string) => {
+      commitState((prev) => {
+        const { [id]: removed, ...rest } = prev.creators;
+        const links = prev.creatorLinks.filter((l) => l.creatorId !== id);
+        return {
+          ...prev,
+          creators: rest,
+          creatorLinks: links,
+        };
+      });
+      showToast('Creator deleted');
+    },
+    [commitState, showToast]
+  );
+
+  const linkCreator = useCallback(
+    (link: Omit<CreatorLink, 'creatorId'>, creatorId: string) => {
+      commitState((prev) => {
+        const exists = prev.creatorLinks.some(
+          (l) =>
+            l.creatorId === creatorId &&
+            l.mediaKind === link.mediaKind &&
+            l.mediaId === link.mediaId &&
+            l.role === link.role
+        );
+        if (exists) return prev;
+        return {
+          ...prev,
+          creatorLinks: [...prev.creatorLinks, { ...link, creatorId }],
+        };
+      });
+    },
+    [commitState]
+  );
+
+  const unlinkCreator = useCallback(
+    (creatorId: string, mediaKind: 'show' | 'anime' | 'movie' | 'read' | 'game', mediaId: string) => {
+      commitState((prev) => ({
+        ...prev,
+        creatorLinks: prev.creatorLinks.filter(
+          (l) => !(l.creatorId === creatorId && l.mediaKind === mediaKind && l.mediaId === mediaId)
+        ),
+      }));
+    },
+    [commitState]
+  );
+
+  // Media Containers
+  const addMediaContainer = useCallback(
+    (container: Omit<MediaContainer, 'id'>) => {
+      const id = `cont-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const newContainer: MediaContainer = { ...container, id };
+      commitState((prev) => ({
+        ...prev,
+        mediaContainers: { ...prev.mediaContainers, [id]: newContainer },
+      }));
+      return id;
+    },
+    [commitState]
+  );
+
+  const updateMediaContainer = useCallback(
+    (id: string, patch: Partial<MediaContainer>) => {
+      commitState((prev) => {
+        const existing = prev.mediaContainers[id];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          mediaContainers: { ...prev.mediaContainers, [id]: { ...existing, ...patch } },
+        };
+      });
+    },
+    [commitState]
+  );
+
+  const deleteMediaContainer = useCallback(
+    (id: string) => {
+      commitState((prev) => {
+        const { [id]: removed, ...rest } = prev.mediaContainers;
+        return { ...prev, mediaContainers: rest };
+      });
+    },
+    [commitState]
+  );
+
+  const evaluateMediaContainers = useCallback(
+    (mediaKind: 'show' | 'anime' | 'movie' | 'read' | 'game', parentId: string) => {
+      // Returns containers for the given media work
+      const state = stateRef.current;
+      return Object.values(state.mediaContainers).filter(
+        (c) => c.mediaKind === mediaKind && c.parentId === parentId
+      );
+    },
+    []
+  );
+
   const buildRunIso = (dateYmd: string): string => {
     const trimmed = dateYmd.trim();
     return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? `${trimmed}T12:00:00.000Z` : trimmed;
@@ -7015,6 +7280,8 @@ export function CueProvider({ children }: { children: React.ReactNode }) {
       const makeStep = (seriesTitle: string, volNum: number, issueNum: number): CustomListStep => ({
         id: `step-${seriesTitle.toLowerCase().replace(/[^a-z0-9]/g, '')}-${volNum}-${issueNum}-${Math.random().toString(36).slice(2, 6)}`,
         title: `${seriesTitle} #${issueNum}`,
+        mediaKind: 'read',
+        mediaId: '',
         seriesTitle,
         issueNumber: issueNum,
         atomicId: makeComicAtomicId('marvel', `${seriesTitle} Vol ${volNum} ${issueNum}`),
@@ -7129,36 +7396,20 @@ export function CueProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addReadingOrderStep = useCallback(
-    (listId: string, seriesTitle: string, issueNumber: number) => {
-      const cleanSeries = seriesTitle.trim();
-      const num = Math.max(1, Math.round(issueNumber));
-      if (!cleanSeries) return;
-      commitState((prev) => {
-        const matchedRead = prev.readOrder
-          .map((id) => prev.readItems[id])
-          .find((r) => r && r.title.toLowerCase().includes(cleanSeries.toLowerCase()));
-        const wiki = matchedRead?.comicSeriesWiki || 'marvel';
-        const volStr = matchedRead?.comicSeriesVolTitle
-          ? `${matchedRead.comicSeriesVolTitle} ${num}`
-          : `${cleanSeries} Vol 1 ${num}`;
-        const step: CustomListStep = {
-          id: `step-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          title: `${cleanSeries} #${num}`,
-          seriesTitle: cleanSeries,
-          issueNumber: num,
-          atomicId: makeComicAtomicId(wiki, volStr),
-          ...(matchedRead ? { readItemId: matchedRead.id } : {}),
-        };
-        return {
-          ...prev,
-          lists: prev.lists.map((l) =>
-            l.id === listId
-              ? { ...l, isOrdered: true, steps: [...(l.steps || []), step] }
-              : l
-          ),
-        };
-      });
-      showToast(`Added ${cleanSeries} #${num}`);
+    (listId: string, stepInput: Omit<CustomListStep, 'id'>) => {
+      const step: CustomListStep = {
+        ...stepInput,
+        id: `step-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      };
+      commitState((prev) => ({
+        ...prev,
+        lists: prev.lists.map((l) =>
+          l.id === listId
+            ? { ...l, isOrdered: true, steps: [...(l.steps || []), step] }
+            : l
+        ),
+      }));
+      showToast(`Added step: ${step.title}`);
     },
     [showToast]
   );
@@ -7182,7 +7433,7 @@ export function CueProvider({ children }: { children: React.ReactNode }) {
       commitState((prev) => {
         const list = prev.lists.find((l) => l.id === listId);
         const step = list?.steps?.find((s) => s.id === stepId);
-        if (!step) return prev;
+        if (!step || !step.atomicId) return prev;
         toggledLabel = step.title;
         const wasDone = (prev.atomicReadUnits?.[step.atomicId]?.count || 0) > 0;
         nextCompleted = !wasDone;
@@ -7208,11 +7459,11 @@ export function CueProvider({ children }: { children: React.ReactNode }) {
             ? appendHistory(prev.history, {
                 id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                 domain: 'read',
-                mediaKind: 'read',
-                mediaId: step.readItemId || listId,
-                title: list?.name || step.seriesTitle,
-                posterUrl: '',
-                codeLabel: `#${step.issueNumber}`,
+                mediaKind: step.mediaKind || 'read',
+                mediaId: step.mediaId || listId,
+                title: list?.name || step.seriesTitle || step.title,
+                posterUrl: step.posterUrl || '',
+                codeLabel: step.issueNumber ? `#${step.issueNumber}` : step.title,
                 subtitle: step.title,
                 loggedAt: nowIso,
               })
@@ -8757,6 +9008,23 @@ export function CueProvider({ children }: { children: React.ReactNode }) {
         recordMindDiscoverAccept,
         createCustomList,
         toggleItemInList,
+        // Franchise / Universe
+        addFranchise,
+        updateFranchise,
+        deleteFranchise,
+        linkMediaToFranchise,
+        unlinkMediaFromFranchise,
+        // Creators
+        addCreator,
+        updateCreator,
+        deleteCreator,
+        linkCreator,
+        unlinkCreator,
+        // Media Containers
+        addMediaContainer,
+        updateMediaContainer,
+        deleteMediaContainer,
+        evaluateMediaContainers,
         updateProfile,
         updateSettings,
         exportLibraryJson,

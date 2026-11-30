@@ -209,7 +209,14 @@ export function LibraryGridView({
                 e.preventDefault();
                 const num = Number(stepNumDraft);
                 if (!stepSeriesDraft.trim() || !Number.isFinite(num) || num < 1) return;
-                addReadingOrderStep(list.id, stepSeriesDraft, num);
+                addReadingOrderStep(list.id, {
+                  title: `${stepSeriesDraft.trim()} #${num}`,
+                  mediaKind: 'read',
+                  mediaId: '',
+                  seriesTitle: stepSeriesDraft.trim(),
+                  issueNumber: num,
+                  atomicId: `step-${stepSeriesDraft.trim().toLowerCase().replace(/[^a-z0-9]/g, '')}-${num}-${Date.now()}`,
+                });
                 setStepNumDraft(String(num + 1));
               }}
               className="rounded-2xl bg-surface border border-white/[0.06] p-3 flex items-center gap-2 flex-wrap"
@@ -242,7 +249,7 @@ export function LibraryGridView({
             {list.steps && list.steps.length > 0 && (
               <div className="space-y-2">
                 {list.steps.map((step, idx) => {
-                  const atomRec = state.atomicReadUnits?.[step.atomicId];
+                  const atomRec = step.atomicId ? state.atomicReadUnits?.[step.atomicId] : undefined;
                   const done = (atomRec?.count || 0) > 0;
                   const stepDate = done ? formatFinishedDate(atomRec?.readAt) : null;
                   return (
